@@ -91,7 +91,7 @@ export default function Gym() {
     });
 
   const startOver = () =>
-    Alert.alert("Start over?", "This deletes your plans, chat and check-ins on this phone.", [
+    Alert.alert("Start over?", "This deletes your plans, chat and check-ins, on this phone and on the server.", [
       { text: "Cancel", style: "cancel" },
       {
         text: "Delete",

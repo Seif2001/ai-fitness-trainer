@@ -4,14 +4,14 @@ A mobile app where people train with an AI fitness trainer persona. The trainer 
 
 ```
 mobile/   Expo (React Native) app for iOS and Android, Expo SDK 58 + Expo Router
-server/   Small Node/Express API that talks to Claude (keeps the API key off the phone)
+backend/  Go API + Postgres: accounts, plans, chat history, gym check-ins, and the Claude calls
 ```
 
 ## Features
 
 | Feature | Where |
 |---|---|
-| 4 AI trainer personas (Coach Maya, Sergeant Rex, Leo, Dr. Nadia), switchable any time | `server/src/personas.ts`, `mobile/src/lib/personas.ts` |
+| 4 AI trainer personas (Coach Maya, Sergeant Rex, Leo, Dr. Nadia), switchable any time | `backend/internal/trainer/personas.go`, `mobile/src/lib/personas.ts` |
 | Onboarding: goal, experience, gym days and time, equipment, injuries, diet | `mobile/src/app/onboarding.tsx` |
 | Chat with your trainer, who sees your plan, today's session, attendance and streak | `mobile/src/app/(tabs)/chat.tsx`, `mobile/src/lib/coachContext.ts` |
 | Weekly workout plan on your chosen days, with a this-week attendance strip and "rebuild with feedback" | `mobile/src/app/(tabs)/plan.tsx` |
@@ -21,7 +21,7 @@ server/   Small Node/Express API that talks to Claude (keeps the API key off the
 | "You didn't go" notification 90 minutes after a planned session ends if you never reached the gym | `mobile/src/lib/notifications.ts` |
 | Manual GPS check-in button as a fallback | `mobile/src/app/(tabs)/gym.tsx` |
 
-All user data (profile, plans, chat, check-ins) is stored on the phone with AsyncStorage. The server is stateless.
+The phone keeps a copy of everything in AsyncStorage so the app works offline. The backend stores each user's profile, gym, plans, chat history and check-ins in Postgres. Each phone gets an anonymous account (a bearer token) the first time it talks to the API.
 
 ## How the gym check-in works
 
@@ -34,16 +34,15 @@ All user data (profile, plans, chat, check-ins) is stored on the phone with Asyn
 
 ## Run it
 
-### 1. API server
+### 1. Backend (Go + Postgres)
 
 ```bash
-cd server
-npm install
-cp .env.example .env      # then put your Claude API key in ANTHROPIC_API_KEY
-npm run dev               # http://localhost:8787
+cd backend
+cp .env.example .env        # put your Claude API key in ANTHROPIC_API_KEY
+docker compose up --build   # Postgres + API on http://localhost:8787
 ```
 
-Get an API key at https://platform.claude.com. The server uses `claude-opus-5-5`, with lower effort for chat (fast replies) and medium effort with structured outputs for the plans.
+Get an API key at https://platform.claude.com. The backend uses `claude-opus-5-5`, with low effort for chat (fast replies) and medium effort with structured outputs for the plans. See [backend/README.md](backend/README.md) for running without Docker, tests and the full API.
 
 ### 2. Mobile app
 
@@ -60,8 +59,7 @@ npx expo start
 
 ## Before launching publicly
 
-- **Auth and accounts.** The API only has an optional shared secret (`APP_SHARED_SECRET`). Add real user accounts and per-user rate limits before release so nobody can spend your API credits.
-- **Cloud sync.** Data lives on the phone only. Add a database if users should keep data across devices.
+- **Sign-in and rate limits.** Accounts are anonymous per phone, plus an optional shared secret (`APP_SHARED_SECRET`). Add Sign in with Apple / Google so data follows people across phones, and per-user rate limits so nobody can spend your API credits.
 - **Remote push.** Reminders are scheduled locally on the phone, which works offline and needs no server. Use Expo push notifications from the server if you want trainer messages that react to things in real time.
 - **Store review.** Apple and Google look closely at "Always" location. Explain the check-in feature clearly in the permission prompt (already set in `app.json`) and in your store listing.
 - **Health disclaimer.** Add one in onboarding; the trainer prompts already tell users to see a professional for pain, injuries and medical conditions.

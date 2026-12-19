@@ -1,4 +1,4 @@
-// Shapes shared with the server (server/src/schemas.ts).
+// Shapes shared with the backend (backend/internal/trainer/types.go).
 
 export type Profile = {
   name: string;

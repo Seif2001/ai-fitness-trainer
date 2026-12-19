@@ -1,4 +1,4 @@
-// Keep ids in sync with server/src/personas.ts.
+// Keep ids in sync with backend/internal/trainer/personas.go.
 export type PersonaCard = {
   id: string;
   name: string;

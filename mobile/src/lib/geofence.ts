@@ -1,6 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Location from "expo-location";
 import * as TaskManager from "expo-task-manager";
+import { api } from "./api";
 import { dateKey, distanceMeters, pick } from "./dates";
 import { cancelMissedCheck, notifyNow, rescheduleGymNotifications, scheduleMissedCheck } from "./notifications";
 import { personaById } from "./personas";
@@ -122,6 +123,10 @@ export async function checkInNow(gym: Gym): Promise<{ ok: boolean; distance: num
   const now = new Date();
   const { data } = await recordCheckIn(dateKey(now), now);
   await AsyncStorage.removeItem(VISIT_KEY);
+  // Send the position too, so the server can verify the visit against the saved gym.
+  await api
+    .checkIns([{ day: dateKey(now), at: now.toISOString(), latitude: coords.latitude, longitude: coords.longitude }])
+    .catch(() => {});
   await rescheduleGymNotifications(data);
   return { ok: true, distance, data };
 }
