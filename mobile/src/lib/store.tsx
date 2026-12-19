@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { AppState } from "react-native";
+import { api, attendanceToCheckIns } from "./api";
 import { settlePendingVisit } from "./geofence";
 import { rescheduleGymNotifications } from "./notifications";
 import { EMPTY_DATA, loadData, saveData } from "./storage";
@@ -29,6 +30,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setData(fresh);
     setReady(true);
     await rescheduleGymNotifications(fresh).catch(() => {});
+    // Back up gym visits to the server. Best effort: the app keeps working offline.
+    if (fresh.profile) api.checkIns(attendanceToCheckIns(fresh.attendance)).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -45,10 +48,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const next = { ...stored, ...patch };
     await saveData(next);
     setData(next);
+    // Keep the server copy in step. Best effort: the trainer calls resend persona and profile anyway.
+    if (("personaId" in patch || "profile" in patch) && next.profile) {
+      api.saveMe(next.personaId, next.profile).catch(() => {});
+    }
+    if ("gym" in patch && next.profile) api.saveGym(next.gym).catch(() => {});
     return next;
   }, []);
 
   const reset = useCallback(async () => {
+    // Delete the server account too. If offline, the old account is simply abandoned.
+    await api.deleteAccount().catch(() => {});
     await saveData(EMPTY_DATA);
     setData(EMPTY_DATA);
     await rescheduleGymNotifications(EMPTY_DATA).catch(() => {});

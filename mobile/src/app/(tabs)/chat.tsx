@@ -7,8 +7,6 @@ import { personaById } from "../../lib/personas";
 import { useApp } from "../../lib/store";
 import type { ChatMessage } from "../../lib/types";
 
-const HISTORY_SENT = 30; // most recent messages sent to the trainer
-
 const SUGGESTIONS = [
   "What's my workout today?",
   "I'm sore, should I still train?",
@@ -31,10 +29,8 @@ export default function Chat() {
     await update({ chat: withUser });
     setSending(true);
     try {
-      // The API needs the conversation to start with a user turn.
-      let history = withUser.slice(-HISTORY_SENT);
-      while (history.length && history[0].role !== "user") history = history.slice(1);
-      const { reply } = await api.chat(data.personaId, data.profile, buildCoachContext(data), history);
+      // The server keeps the conversation history, so only the new message is sent.
+      const { reply } = await api.chat(data.personaId, data.profile, buildCoachContext(data), content);
       await update({ chat: [...withUser, { role: "assistant", content: reply }] });
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Something went wrong";
